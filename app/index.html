@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<base href="../">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="appicon/icon.svg" type="image/svg+xml">
+<link rel="icon" href="appicon/icon-32.png" sizes="32x32" type="image/png">
+<link rel="shortcut icon" href="appicon/icon.ico">
+<link rel="apple-touch-icon" sizes="180x180" href="appicon/icon-180.png">
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-title" content="小児歯科国試">
+<meta name="theme-color" content="#ffe0e7">
+<title>小児歯科 国試演習</title>
+<meta name="claude:search" content="歯科医師国家試験（第115〜119回）の小児歯科183問を、すべての正答を選ぶ「すべて選べ」形式で解く演習ページです。回と区分で絞り込み、番号順かランダムで出題し、間違えた問題だけを復習できます。正答率と解答記録が残り、臨床問題の写真は拡大して見られます。ピンクの帯と白地の問題集アプリ風の画面です。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#151216);--ink:light-dark(#22181f,#f4eef3);--mut:light-dark(#6e5f6a,#b8a9b4);--pink:light-dark(#ffe0e7,#3a2130);--plum:light-dark(#5a1f4f,#f2c2de);--on:light-dark(#fff,#2a1024);--ok:light-dark(#1d5fd0,#86adff);--okb:light-dark(#e8f0ff,#1a2640);--ng:light-dark(#d4373d,#ff8085);--ngb:light-dark(#ffecec,#3d1c1f);--line:light-dark(#ecdfe6,#3b3038);--soft:light-dark(#fbf4f7,#1f191f);--hd:"Zen Maru Gothic","Hiragino Maru Gothic ProN",system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 "Noto Sans JP","Hiragino Sans","Yu Gothic",system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ok);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+.btn{min-height:44px;padding:8px 18px;border-radius:999px;border:1.5px solid var(--plum);background:transparent;color:var(--plum);font-weight:700}
+.btn.fill{background:var(--plum);color:var(--on)}
+.btn:disabled{opacity:.4;cursor:default}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--pink);padding:calc(16px + env(safe-area-inset-top,0px)) 0 12px}
+.tr{display:flex;align-items:center;gap:12px}
+.top h1{font:700 clamp(23px,6.4vw,34px)/1.1 var(--hd);color:var(--plum);margin:0;flex:1}
+.top .sub{margin:4px 0 10px;color:var(--mut);font-size:13px}
+.stats{display:flex;gap:10px 22px;flex-wrap:wrap;align-items:flex-end}
+button.stats{width:100%;padding:6px 0;border:0;background:none;text-align:start}
+.stat b{display:block;font:700 28px/1 var(--hd);color:var(--plum)}
+.stat>span{display:block;font-size:13px;color:var(--mut)}
+.stat b small{font-size:15px}
+.more{margin-left:auto;font-size:15px;font-weight:700;color:var(--plum);align-self:center}
+</style>
+<header class="top"><div class="wrap">
+  <div class="tr"><h1>小児歯科 国試演習</h1><button class="btn fill" id="bSet" type="button">出題設定</button></div>
+  <p class="sub">第115〜119回 指定183問・すべて選べ形式</p>
+  <button class="stats" id="bRec" type="button" aria-label="記録を見る">
+    <span class="stat"><b id="sDone">0<small>/183</small></b><span>解答済</span></span>
+    <span class="stat"><b id="sRate">–</b><span>正答率</span></span>
+    <span class="stat"><b id="sRev">0</b><span>要復習</span></span>
+    <span class="more">記録 ›</span>
+  </button>
+</div></header>
+
+<style>
+main{padding:14px 0 60px}
+.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:14px;color:var(--mut)}
+.qid{font:700 19px/1.2 var(--hd);color:var(--ink)}
+.pos{margin-left:auto;font-weight:700;color:var(--ink)}
+.tag{font-size:12px;padding:2px 9px;border-radius:99px;background:var(--soft);border:1px solid var(--line)}
+.tag.w{color:var(--ng);border-color:var(--ng)}.tag.c{color:var(--ok);border-color:var(--ok)}
+.segs{display:flex;gap:2px;margin:10px 0 4px;height:8px}
+.segs i{flex:1;min-width:0;border-radius:2px;background:var(--line)}
+.segs i.c{background:var(--ok)}.segs i.w{background:var(--ng)}.segs i.x{background:var(--mut)}
+.segs i.cur{background:var(--plum)}
+.segs.sp i.cur{outline:2px solid var(--plum);outline-offset:1px;background:var(--pink)}
+.lab{font-size:13px;color:var(--mut);margin:0 0 6px}
+.stem p{margin:12px 0}
+.stem b.all{color:var(--plum)}
+.flow{padding:12px 14px;border-radius:12px;background:var(--soft);border:1px solid var(--line);font-size:16px}
+.stem img.inl{display:block;width:100%;max-width:560px;height:auto;margin:10px auto;background:#fff;border-radius:8px;cursor:zoom-in}
+table.tb{border-collapse:collapse;font-size:15px;margin:6px 0}
+.tb th,.tb td{border:1px solid var(--line);padding:5px 9px;text-align:center;white-space:nowrap}
+.tb th{background:var(--soft);font-weight:400}
+.tq{display:inline-flex;vertical-align:-.15em;line-height:1.25;margin:0 .12em;font-family:"Times New Roman","Hiragino Mincho ProN",serif}
+.tq.u{border-bottom:1.5px solid currentColor}.tq.l{border-top:1.5px solid currentColor}
+.tq .r{border-right:1.5px solid currentColor;padding-right:.08em}.tq .lf{border-left:1.5px solid currentColor;padding-left:.08em}
+.t{font-style:normal;display:inline-block;min-width:.7em;text-align:center}
+.tx{display:inline-grid;grid-template-columns:auto auto;vertical-align:middle;line-height:1.2;font-family:"Times New Roman","Hiragino Mincho ProN",serif}
+.tx>span{display:flex;padding:0 .1em}.tx>span:nth-child(odd){justify-content:flex-end;border-right:1.5px solid currentColor}
+.tx .b{border-bottom:1.5px solid currentColor}
+</style>
+<main><div class="wrap" id="quiz"><p class="lab">問題を読み込んでいます…</p></div></main>
+<footer class="wrap" style="font-size:12px;color:var(--mut);padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))">出典：厚生労働省「歯科医師国家試験の問題および正答」（第115〜119回）を編集。問題文の「〇つ選べ」を「すべて選べ」に変更しています。</footer>
+
+<style>
+.gal{margin:14px 0 6px;border-radius:14px;background:var(--soft);border:1px solid var(--line);overflow:hidden}
+.trk{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.trk::-webkit-scrollbar{display:none}
+.trk figure{flex:0 0 100%;margin:0;padding:10px;scroll-snap-align:center;display:flex;justify-content:center;align-items:center}
+.trk img{display:block;max-width:100%;max-height:66vh;width:auto;height:auto;background:#fff;border-radius:6px;cursor:zoom-in}
+.gnav{display:flex;align-items:center;gap:8px;padding:4px 8px 8px;font-size:13px;color:var(--mut)}
+.gnav button{width:44px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+.gnav .gc{margin:0 auto}
+.opts{display:grid;gap:10px;margin:16px 0}
+.oh,.op{display:grid;grid-template-columns:34px var(--lw,minmax(0,1fr)) auto;gap:0 10px;align-items:center}
+.oh{font-size:13px;color:var(--mut);padding:0 14px}
+.oh.one,.op.one{grid-template-columns:34px minmax(0,1fr)}
+.op{width:100%;min-height:54px;padding:9px 14px;text-align:start;border:1.5px solid var(--line);border-radius:14px;background:var(--bg);line-height:1.5;position:relative}
+.op .k{width:30px;height:30px;border-radius:50%;border:1.5px solid var(--mut);display:grid;place-items:center;font-weight:700;font-size:15px;color:var(--mut)}
+.op .rt{grid-column:3}
+.op .sep{display:none}
+.op[aria-pressed=true]{border-color:var(--plum);background:var(--pink)}
+.op[aria-pressed=true] .k{background:var(--plum);border-color:var(--plum);color:var(--on)}
+.op.ok{border-color:var(--ok);background:var(--okb)}.op.ok .k{background:var(--ok);border-color:var(--ok);color:#fff}
+.op.ng{border-color:var(--ng);background:var(--ngb)}.op.ng .k{background:var(--ng);border-color:var(--ng);color:#fff}
+.op.miss{border-color:var(--ok);border-style:dashed}.op.miss .k{border-color:var(--ok);color:var(--ok)}
+.op .mk{position:absolute;right:10px;top:-9px;font-size:11px;font-weight:700;padding:0 7px;border-radius:99px;background:var(--bg);line-height:18px;border:1px solid currentColor}
+.op.ok .mk,.op.miss .mk{color:var(--ok)}.op.ng .mk{color:var(--ng)}
+.op:disabled{cursor:default;color:var(--ink)}
+@media(max-width:520px){.oh{display:none}.op:not(.one){grid-template-columns:34px minmax(0,1fr)}.op .rt{grid-column:2}.op .sep{display:inline;color:var(--mut)}}
+.num{display:flex;gap:10px;align-items:center;margin:16px 0}
+.num input{width:110px;font-size:22px;padding:8px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);text-align:center}
+.act{margin:18px 0 8px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.act .btn{min-width:140px}
+.vd{width:100%;padding:14px 16px;border-radius:14px;display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline}
+.vd b{font:700 26px/1.2 var(--hd)}
+.vd.c{background:var(--okb);color:var(--ok)}.vd.w{background:var(--ngb);color:var(--ng)}.vd.x{background:var(--soft);color:var(--ink)}
+.vd span{color:var(--ink);font-weight:700}
+.vd small{width:100%;color:var(--mut);font-size:13px;font-weight:400}
+.nav{display:flex;justify-content:space-between;margin-top:6px}
+.nav button{min-height:44px;padding:8px 10px;border:0;background:none;color:var(--mut);font-size:15px}
+.end h2{font:700 28px/1.2 var(--hd);color:var(--plum);margin:18px 0 6px}
+.big{font:700 52px/1 var(--hd);color:var(--plum)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.chip{min-height:40px;padding:6px 14px;border-radius:99px;border:1.5px solid var(--line);background:var(--bg);font-size:15px}
+.chip[aria-pressed=true]{border-color:var(--plum);background:var(--pink);color:var(--plum);font-weight:700}
+.chip.w{border-color:var(--ng);color:var(--ng)}
+</style>
+
+<style>
+.ov{position:fixed;inset:0;z-index:20;background:rgb(20 10 18/.45);display:flex;align-items:flex-end;justify-content:center}
+.ov[hidden]{display:none}
+.sh{background:var(--bg);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 18px 26px}
+@media(min-width:700px){.ov{align-items:center}.sh{border-radius:20px}}
+.sh h2{font:700 22px/1.2 var(--hd);margin:0 0 4px;color:var(--plum);display:flex;align-items:center}
+.sh h2 button{margin-left:auto;font-size:15px;font-family:inherit;min-height:44px;border:0;background:none;color:var(--mut)}
+.sh h3{font-size:14px;color:var(--mut);margin:16px 0 0;font-weight:700}
+.go{width:100%;margin-top:18px;min-height:52px;font-size:18px}
+.rg{width:100%;border-collapse:collapse;font-size:15px;margin-top:8px}
+.rg th,.rg td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:center}
+.rg th{font-weight:400;color:var(--mut);font-size:13px}
+.rg td b{display:block;font:700 18px/1.2 var(--hd)}
+.rg td small{color:var(--mut);font-size:12px}
+.rg td.lo b{color:var(--ng)}
+.sv{font-size:13px;color:var(--mut);margin:14px 0 0}
+.cf{margin-top:12px;padding:12px;border-radius:12px;background:var(--ngb);display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:15px}
+.zm{position:fixed;inset:0;z-index:30;background:#111;display:flex;flex-direction:column}
+.zm[hidden]{display:none}
+.zb{display:flex;gap:6px;padding:8px;align-items:center;color:#eee;font-size:14px}
+.zb button{min-width:44px;height:44px;border-radius:10px;border:1px solid #555;background:#222;color:#fff;font-size:18px}
+.zb .zc{margin:0 auto}
+.zs{flex:1;overflow:auto;-webkit-overflow-scrolling:touch}
+.zs img{display:block;margin:0 auto;background:#fff;height:auto;max-width:none}
+</style>
+
+<div class="ov" id="ovSet" hidden><div class="sh" role="dialog" aria-modal="true" aria-labelledby="hSet">
+  <h2 id="hSet">出題設定<button type="button" data-close>閉じる</button></h2>
+  <h3>回</h3><div class="chips" id="cK"></div>
+  <h3>区分</h3><div class="chips" id="cS"></div>
+  <h3>出題する問題</h3><div class="chips" id="cM"></div>
+  <h3>順番</h3><div class="chips" id="cO"></div>
+  <button class="btn fill go" id="bGo" type="button">はじめる</button>
+</div></div>
+
+<div class="ov" id="ovRec" hidden><div class="sh" role="dialog" aria-modal="true" aria-labelledby="hRec">
+  <h2 id="hRec">記録<button type="button" data-close>閉じる</button></h2>
+  <div id="recBody"></div>
+  <p class="sv" id="sv">記録はこのブラウザに保存されます。</p>
+  <div id="rst"><button class="btn" type="button" id="bRst" style="margin-top:14px">記録をリセット</button></div>
+</div></div>
+
+<div class="zm" id="zm" hidden>
+  <div class="zb"><button type="button" id="zOut" aria-label="縮小">−</button><button type="button" id="zIn" aria-label="拡大">＋</button><span class="zc" id="zc"></span><button type="button" id="zPrev" aria-label="前の図">‹</button><button type="button" id="zNext" aria-label="次の図">›</button><button type="button" id="zX" aria-label="閉じる">✕</button></div>
+  <div class="zs" id="zs"><img id="zi" alt=""></div>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KAIS=[115,116,117,118,119],SECS=['A','B','C','D'],L='abcdefg';
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let Q=[],QI={};
+let recs=LS.get('pdq-recs-v1',{});
+let cfg=Object.assign({k:KAIS.slice(),s:SECS.slice(),m:'all',o:'seq'},LS.get('pdq-cfg-v1',{}));
+let ses=LS.get('pdq-ses-v1',null);
+let store=null;
+const saveRecs=()=>LS.set('pdq-recs-v1',recs), saveSes=()=>LS.set('pdq-ses-v1',ses), saveCfg=()=>LS.set('pdq-cfg-v1',cfg);
+
+/* ---------- text formatting ---------- */
+const tk=s=>[...s].map(c=>c==='_'?'<i class="t"></i>':c===' '?'':`<i class="t">${c}</i>`).join('');
+function tooth(k,v){
+  if(k==='x'){const [u,l]=v.split('/');const [a,b]=u.split('|');const [c,d]=l.split('|');
+    return `<span class="tx"><span class="b">${tk(a)}</span><span class="b">${tk(b)}</span><span>${tk(c)}</span><span>${tk(d)}</span></span>`}
+  const [r,l]=v.split('|');
+  return `<span class="tq ${k}">${r?`<span class="r">${tk(r)}</span>`:''}${l?`<span class="${r?'':'lf'}">${tk(l)}</span>`:''}</span>`;
+}
+const fmt=s=>esc(s).replace(/\{([ulx]):([^}]*)\}/g,(m,k,v)=>tooth(k,v));
+const plain=s=>s.replace(/\{[ulx]:([^}]*)\}/g,(m,v)=>v.replace(/[|/_ ]/g,''));
+const kind=q=>q.num!=null?'num':'mc';
+const qname=q=>`第${q.k}回 ${q.s}${q.n}`;
+
+/* ---------- records ---------- */
+function stats(ids){
+  let done=0,c=0,w=0;
+  for(const id of ids){const r=recs[id];if(!r||!r.l)continue;done++;if(r.l==='c')c++;else if(r.l==='w')w++}
+  return {done,c,w,rate:c+w?Math.round(c*100/(c+w)):null};
+}
+function refreshTop(){
+  const s=stats(Q.map(q=>q.id));
+  $('#sDone').innerHTML=`${s.done}<small>/${Q.length||183}</small>`;
+  $('#sRate').innerHTML=s.rate==null?'–':`${s.rate}<small>%</small>`;
+  $('#sRev').textContent=s.w;
+  if(!$('#ovRec').hidden) renderRec();
+}
+const qw={};
+function put(id){
+  if(!store)return;
+  const v=recs[id];
+  const ref=store.db.doc(store.col+'/'+id);
+  qw[id]=(qw[id]||Promise.resolve()).then(()=>v?ref.set({q:id,c:v.c||0,w:v.w||0,l:v.l,t:v.t||0}):ref.delete()).catch(()=>setSv('err'));
+}
+function record(id,res){
+  const r=Object.assign({c:0,w:0},recs[id]);
+  if(res==='c')r.c++;else if(res==='w')r.w++;
+  r.l=res;r.t=Date.now();recs[id]=r;saveRecs();put(id);refreshTop();
+}
+function setSv(m){
+  $('#sv').textContent=m==='db'?'記録はあなたのアカウントに保存され、ほかの端末で開いても引き継がれます。':m==='err'?'一部の記録をアカウントに保存できませんでした。このブラウザには保存されています。':'記録はこのブラウザに保存されます。';
+}
+async function initDb(){
+  try{
+    const c=window.claude;if(!c||!c.use)return;
+    const [db,user]=await Promise.all([c.use('db'),c.use('user')]);
+    if(!db||!user)return;
+    const uid=await user.id();if(!uid)return;
+    const col='data/users/'+uid;
+    const snap=await Promise.race([db.collection(col).get(),new Promise((_,rj)=>setTimeout(()=>rj(new Error('timeout')),10000))]);
+    const remote={};let reset=0;
+    for(const d of snap.docs){const v=d.data()||{};if(d.id==='_meta'||v.meta){reset=v.reset||0;continue}const id=v.q||d.id;if(id)remote[id]=v}
+    store={db,col,reset};
+    for(const id of Object.keys(recs)) if((recs[id].t||0)<reset) delete recs[id];
+    for(const [id,v] of Object.entries(remote)) if((v.t||0)>=reset&&(!recs[id]||(v.t||0)>(recs[id].t||0))) recs[id]={c:v.c||0,w:v.w||0,l:v.l,t:v.t||0};
+    for(const [id,v] of Object.entries(recs)) if(!remote[id]||(remote[id].t||0)<(v.t||0)) put(id);
+    saveRecs();setSv('db');refreshTop();
+    if(ses&&!ses.ids.some(id=>ses.res[id]))renderQ();
+  }catch(e){}
+}
+
+/* ---------- sessions ---------- */
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function pool(c){
+  return Q.filter(q=>c.k.includes(q.k)&&c.s.includes(q.s)&&(c.m==='all'||(c.m==='new'&&!(recs[q.id]&&recs[q.id].l))||(c.m==='rev'&&recs[q.id]&&recs[q.id].l==='w')));
+}
+function label(c){
+  const k=c.k.length===5?'全回':c.k.map(x=>x+'回').join('・');
+  const s=c.s.length===4?'全区分':c.s.join('・');
+  const m={all:'',new:'・未解答',rev:'・復習'}[c.m];
+  return `${k}／${s}${m}／${c.o==='rnd'?'ランダム':'番号順'}`;
+}
+function start(ids,lab,ord){
+  const list=ids.slice();if((ord||cfg.o)==='rnd')shuffle(list);
+  ses={ids:list,i:0,sel:{},res:{},label:lab||label(cfg)};saveSes();renderQ();
+  window.scrollTo({top:0});
+}
+
+/* ---------- question view ---------- */
+const box=$('#quiz');
+function segs(){
+  return `<div class="segs${ses.ids.length>60?'':' sp'}" aria-hidden="true" style="gap:${ses.ids.length>60?0:2}px">${ses.ids.map((id,i)=>`<i class="${ses.res[id]||''}${i===ses.i?' cur':''}"></i>`).join('')}</div>`;
+}
+function stemHTML(q){
+  return q.st.map(s=>{
+    if(s==='[[TABLE]]')return `<div class="scroll"><table class="tb">${q.tb.map((r,ri)=>`<tr>${r.map((c,ci)=>ri===0||ci===0?`<th>${fmt(c)}</th>`:`<td>${fmt(c)}</td>`).join('')}</tr>`).join('')}</table></div>`;
+    const m=s.match(/^\[\[IMG(\d+)\]\]$/);
+    if(m){const f=q.im[m[1]];return `<img class="inl" src="${f[0]}" width="${f[1]}" height="${f[2]}" alt="問題の図" data-zoom="inl">`}
+    if(s.startsWith('[[P]]'))return `<p class="flow">${fmt(s.slice(5))}</p>`;
+    return `<p>${fmt(s).replace('すべて選べ','<b class="all">すべて選べ</b>')}</p>`;
+  }).join('');
+}
+function galHTML(q){
+  if(!q.f)return '';
+  const n=q.f.length;
+  return `<div class="gal"><div class="trk" id="trk">${q.f.map((f,i)=>`<figure><img src="${f[0]}" width="${f[1]}" height="${f[2]}" loading="${i?'lazy':'eager'}" alt="別冊 写真・図 ${i+1}/${n}" data-zoom="${i}"></figure>`).join('')}</div>
+  <div class="gnav">${n>1?`<button type="button" data-g="-1" aria-label="前の写真">‹</button>`:''}<span class="gc" id="gc">別冊 ${n>1?`1 / ${n}`:''}・タップで拡大</span>${n>1?`<button type="button" data-g="1" aria-label="次の写真">›</button>`:''}</div></div>`;
+}
+function optsHTML(q,sel,done){
+  const combo=q.o.some(o=>o.includes('｜'));
+  let lw='';
+  if(combo){const mx=Math.max(...q.o.map(o=>plain(o.split('｜')[0]).length),q.h?plain(q.h.split('｜')[0]).length:0);lw=`--lw:${Math.min(mx*1.05+.6,12).toFixed(1)}em`}
+  const A=new Set(q.a);
+  const head=combo&&q.h?`<div class="oh" style="${lw}"><span></span><span>${fmt(q.h.split('｜')[0])}</span><span>${fmt(q.h.split('｜')[1]||'')}</span></div>`:'';
+  return `<div class="opts" id="opts">${head}${q.o.map((o,i)=>{
+    const k=L[i],on=sel.includes(k);
+    let cls='',mk='';
+    if(done&&!q.x){
+      if(A.has(k)&&on){cls='ok';mk='正答'}
+      else if(A.has(k)){cls=q.any?'':'miss';mk=q.any?'':'正答'}
+      else if(on){cls='ng';mk='誤り'}
+    }
+    const parts=o.split('｜');
+    const body=combo?`<span>${fmt(parts[0])}${parts[1]!=null?'<span class="sep">　―　</span>':''}</span><span class="rt">${fmt(parts[1]||'')}</span>`:`<span>${fmt(o)}</span>`;
+    return `<button type="button" class="op ${combo?'':'one'} ${cls}" style="${lw}" data-k="${k}" aria-pressed="${on}" ${done?'disabled':''}><span class="k">${k}</span>${body}${mk?`<span class="mk">${mk}</span>`:''}</button>`;
+  }).join('')}</div>`;
+}
+function judge(q,sel){
+  if(q.num!=null)return String(sel).trim().replace(/[０-９]/g,d=>String.fromCharCode(d.charCodeAt(0)-65248))===q.a[0];
+  const A=new Set(q.a);
+  if(q.any)return sel.length>0&&sel.every(x=>A.has(x));
+  return sel.length===A.size&&sel.every(x=>A.has(x));
+}
+function verdictHTML(q,res){
+  const ansTxt=q.num!=null?q.a[0]:q.any?q.a.join(' または '):q.a.join('・');
+  if(q.x)return `<div class="vd x"><b>採点除外</b><small>この問題は厚生労働省の採点対象から除外されており、公式の正答はありません。正答率には含めません。</small></div>`;
+  const note=q.any?'<small>公式には a・e のどちらを選んでも正解扱いです。</small>':'';
+  return `<div class="vd ${res}"><b>${res==='c'?'正解':'不正解'}</b><span>正答　${esc(ansTxt)}</span>${note}</div>`;
+}
+function renderQ(){
+  if(!Q.length)return;
+  if(!ses||!ses.ids||!ses.ids.length||ses.ids.some(id=>!QI[id])){start(Q.map(q=>q.id),label({k:KAIS,s:SECS,m:'all',o:'seq'}),'seq');return}
+  if(ses.i>=ses.ids.length)return renderEnd();
+  const q=QI[ses.ids[ses.i]],res=ses.res[q.id],done=!!res,sel=ses.sel[q.id]||[];
+  const prev=recs[q.id]&&recs[q.id].l;
+  const prevTag=!done&&prev?`<span class="tag ${prev}">前回 ${prev==='c'?'正解':prev==='w'?'不正解':'解答済'}</span>`:'';
+  let body;
+  if(q.num!=null){
+    body=`<div class="num"><label for="numIn">解答</label><input id="numIn" inputmode="numeric" autocomplete="off" maxlength="4" value="${esc(done?sel:'')}" ${done?'disabled':''}><span class="lab">整数で入力</span></div>`;
+  }else body=optsHTML(q,sel,done);
+  const act=done?`${verdictHTML(q,res)}<button class="btn fill" type="button" data-a="next">${ses.i+1<ses.ids.length?'次の問題':'結果を見る'}</button>`
+    :`<button class="btn fill" type="button" data-a="submit" id="bSub" ${q.num==null&&!sel.length?'disabled':''}>解答する</button><span class="lab">${q.num!=null?'数値を入力してください':'正しいものをすべて選んでください'}</span>`;
+  box.innerHTML=`<div class="bar"><span class="qid">${qname(q)}</span>${prevTag}<span class="pos">${ses.i+1} / ${ses.ids.length}</span></div>
+  ${segs()}<p class="lab">${esc(ses.label)}</p>
+  <div class="stem">${stemHTML(q)}</div>${galHTML(q)}${body}
+  <div class="act">${act}</div>
+  <div class="nav"><button type="button" data-a="prev" ${ses.i?'':'disabled style="visibility:hidden"'}>← 前の問題</button>${done?'':'<button type="button" data-a="skip">スキップ →</button>'}</div>`;
+  const trk=$('#trk');
+  if(trk&&q.f.length>1)trk.addEventListener('scroll',()=>{const i=Math.round(trk.scrollLeft/trk.clientWidth);$('#gc').textContent=`別冊 ${i+1} / ${q.f.length}・タップで拡大`},{passive:true});
+}
+function submit(){
+  const q=QI[ses.ids[ses.i]];if(ses.res[q.id])return;
+  let sel;
+  if(q.num!=null){sel=($('#numIn').value||'').trim();if(!sel)return;ses.sel[q.id]=sel}
+  else{sel=ses.sel[q.id]||[];if(!sel.length)return}
+  const res=q.x?'x':judge(q,sel)?'c':'w';
+  ses.res[q.id]=res;saveSes();record(q.id,res);renderQ();
+  const a=box.querySelector('.act');if(a&&a.getBoundingClientRect().top>innerHeight-120)a.scrollIntoView({block:'center',behavior:'smooth'});
+}
+function go(d){ses.i=Math.max(0,Math.min(ses.ids.length,ses.i+d));saveSes();renderQ();box.scrollIntoView({block:'start'});window.scrollTo({top:Math.max(0,box.offsetTop-10)})}
+function toggle(k){
+  const q=QI[ses.ids[ses.i]];if(ses.res[q.id]||q.num!=null)return;
+  const sel=ses.sel[q.id]=(ses.sel[q.id]||[]).slice();
+  const i=sel.indexOf(k);if(i<0)sel.push(k);else sel.splice(i,1);sel.sort();
+  saveSes();
+  const b=box.querySelector(`.op[data-k="${k}"]`);if(b)b.setAttribute('aria-pressed',i<0);
+  const s=$('#bSub');if(s)s.disabled=!sel.length;
+}
+function renderEnd(){
+  const ids=ses.ids,c=ids.filter(id=>ses.res[id]==='c').length,wr=ids.filter(id=>ses.res[id]==='w'),n=c+wr.length,un=ids.filter(id=>!ses.res[id]).length;
+  box.innerHTML=`<div class="end"><h2>おつかれさまでした</h2><p class="lab">${esc(ses.label)}</p>
+  ${segs()}
+  <p><span class="big">${n?Math.round(c*100/n):0}<small style="font-size:24px">%</small></span>　${n}問中 ${c}問正解${un?`・未解答 ${un}問`:''}</p>
+  ${wr.length?`<h3 style="margin:18px 0 0;font-size:15px">間違えた問題</h3><div class="chips">${wr.map(id=>`<button type="button" class="chip w" data-j="${id}">${qname(QI[id])}</button>`).join('')}</div>`:'<p>間違えた問題はありません。</p>'}
+  <div class="act">${wr.length?`<button class="btn fill" type="button" data-a="again">間違えた${wr.length}問をもう一度</button>`:''}<button class="btn" type="button" data-a="restart">同じ問題を最初から</button><button class="btn" type="button" data-a="set">出題設定</button></div></div>`;
+}
+box.addEventListener('click',e=>{
+  const t=e.target.closest('[data-k],[data-a],[data-g],[data-zoom],[data-j]');if(!t)return;
+  if(t.dataset.k){toggle(t.dataset.k);return}
+  if(t.dataset.g){const trk=$('#trk');trk.scrollBy({left:trk.clientWidth*+t.dataset.g,behavior:'smooth'});return}
+  if(t.dataset.zoom!=null){const q=QI[ses.ids[ses.i]];if(t.dataset.zoom==='inl')openZoom([t.getAttribute('src')],0);else openZoom(q.f.map(f=>f[0]),+t.dataset.zoom);return}
+  if(t.dataset.j){const i=ses.ids.indexOf(t.dataset.j);if(i>=0){ses.i=i;saveSes();renderQ()}return}
+  const a=t.dataset.a;
+  if(a==='submit')submit();
+  else if(a==='next'||a==='skip')go(1);
+  else if(a==='prev')go(-1);
+  else if(a==='again'){const wr=ses.ids.filter(id=>ses.res[id]==='w');start(wr,'間違えた問題の解き直し')}
+  else if(a==='restart'){const ids=ses.ids.slice(),lab=ses.label;ses={ids,i:0,sel:{},res:{},label:lab};if(cfg.o==='rnd')shuffle(ses.ids);saveSes();renderQ();window.scrollTo({top:0})}
+  else if(a==='set')openSet();
+});
+box.addEventListener('keydown',e=>{if(e.target.id==='numIn'&&e.key==='Enter'){e.preventDefault();submit()}});
+
+/* ---------- settings ---------- */
+function openOv(id){const o=$(id);o.hidden=false;document.body.style.overflow='hidden';const f=o.querySelector('button');if(f)f.focus()}
+function closeOv(o){o.hidden=true;document.body.style.overflow=''}
+document.querySelectorAll('.ov').forEach(o=>o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-close]'))closeOv(o)}));
+function renderSet(){
+  const cnt=c=>pool(c).length;
+  $('#cK').innerHTML=KAIS.map(k=>`<button type="button" class="chip" data-sk="${k}" aria-pressed="${cfg.k.includes(k)}">${k}回 <small>${Q.filter(q=>q.k===k).length}</small></button>`).join('');
+  $('#cS').innerHTML=SECS.map(s=>`<button type="button" class="chip" data-ss="${s}" aria-pressed="${cfg.s.includes(s)}">${s}問題</button>`).join('');
+  $('#cM').innerHTML=[['all','すべて'],['new','未解答のみ'],['rev','間違えた問題']].map(([m,t])=>`<button type="button" class="chip" data-sm="${m}" aria-pressed="${cfg.m===m}">${t} <small>${cnt(Object.assign({},cfg,{m}))}</small></button>`).join('');
+  $('#cO').innerHTML=[['seq','番号順'],['rnd','ランダム']].map(([o,t])=>`<button type="button" class="chip" data-so="${o}" aria-pressed="${cfg.o===o}">${t}</button>`).join('');
+  const n=cnt(cfg);const b=$('#bGo');b.disabled=!n;b.textContent=n?`${n}問をはじめる`:'該当する問題がありません';
+}
+function openSet(){renderSet();openOv('#ovSet')}
+$('#bSet').addEventListener('click',openSet);
+$('#ovSet').addEventListener('click',e=>{
+  const t=e.target.closest('.chip');if(!t)return;const d=t.dataset;
+  const tg=(arr,v)=>{const i=arr.indexOf(v);if(i<0)arr.push(v);else if(arr.length>1)arr.splice(i,1);arr.sort()};
+  if(d.sk)tg(cfg.k,+d.sk);if(d.ss)tg(cfg.s,d.ss);if(d.sm)cfg.m=d.sm;if(d.so)cfg.o=d.so;
+  saveCfg();renderSet();
+});
+$('#bGo').addEventListener('click',()=>{const ids=pool(cfg).map(q=>q.id);if(!ids.length)return;closeOv($('#ovSet'));start(ids)});
+
+/* ---------- records ---------- */
+function cell(ids){const s=stats(ids);const sc=Q.filter(q=>ids.includes(q.id)&&!q.x).length;return `<td class="${s.rate!=null&&s.rate<60?'lo':''}"><b>${s.rate==null?'–':s.rate+'%'}</b><small>${s.done}/${ids.length}</small></td>`}
+function renderRec(){
+  const all=Q.map(q=>q.id),s=stats(all);
+  const ids=(k,sc)=>Q.filter(q=>(k==null||q.k===k)&&(sc==null||q.s===sc)).map(q=>q.id);
+  $('#recBody').innerHTML=`<div class="stats" style="margin:8px 0 4px"><div class="stat"><b>${s.done}<small>/${all.length}</small></b><span>解答済</span></div><div class="stat"><b>${s.rate==null?'–':s.rate+'<small>%</small>'}</b><span>正答率（最新の解答）</span></div><div class="stat"><b>${s.w}</b><span>要復習</span></div></div>
+  <div class="scroll"><table class="rg"><tr><th></th>${SECS.map(x=>`<th>${x}</th>`).join('')}<th>計</th></tr>
+  ${KAIS.map(k=>`<tr><th>${k}回</th>${SECS.map(sc=>cell(ids(k,sc))).join('')}${cell(ids(k,null))}</tr>`).join('')}
+  <tr><th>計</th>${SECS.map(sc=>cell(ids(null,sc))).join('')}${cell(all)}</tr></table></div>
+  <p class="lab" style="margin-top:8px">正答率は各問題の最新の解答で計算しています（採点除外の5問は含みません）。下段は解答済の問題数です。</p>
+  ${s.w?`<button class="btn fill" type="button" id="bRev" style="margin-top:10px">間違えた${s.w}問を復習する</button>`:''}`;
+  const r=$('#bRev');if(r)r.addEventListener('click',()=>{closeOv($('#ovRec'));const ids=Q.filter(q=>recs[q.id]&&recs[q.id].l==='w').map(q=>q.id);start(ids,'間違えた問題の復習')});
+}
+$('#bRec').addEventListener('click',()=>{renderRec();$('#rst').innerHTML=rstBtn;openOv('#ovRec')});
+const rstBtn=$('#rst').innerHTML;
+$('#rst').addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.id==='bRst'){$('#rst').innerHTML=`<div class="cf"><span>すべての解答記録を消去します。よろしいですか？</span><button class="btn fill" type="button" id="bRstY" style="background:var(--ng);border-color:var(--ng);color:#fff">消去する</button><button class="btn" type="button" id="bRstN">やめる</button></div>`;return}
+  if(t.id==='bRstN'){$('#rst').innerHTML=rstBtn;return}
+  if(t.id==='bRstY'){
+    const ids=Object.keys(recs);recs={};saveRecs();
+    if(store){const now=Date.now();store.reset=now;qw._meta=(qw._meta||Promise.resolve()).then(()=>store.db.doc(store.col+'/_meta').set({meta:1,reset:now})).catch(()=>{});ids.forEach(put)}
+    if(ses){ses.res={};ses.sel={};ses.i=0;saveSes()}
+    $('#rst').innerHTML=rstBtn;refreshTop();renderQ();
+  }
+});
+
+/* ---------- zoom ---------- */
+let zl=[],zi=0,zz=1;
+const ZS=[1,1.6,2.5,4];
+function zr(){const img=$('#zi');img.src=zl[zi];img.style.width=(ZS[zz-1]*100)+'%';$('#zc').textContent=zl.length>1?`${zi+1} / ${zl.length}`:'';$('#zPrev').style.visibility=$('#zNext').style.visibility=zl.length>1?'visible':'hidden'}
+function openZoom(list,i){zl=list;zi=i;zz=1;$('#zm').hidden=false;document.body.style.overflow='hidden';zr();$('#zs').scrollTo(0,0);$('#zX').focus()}
+function closeZoom(){$('#zm').hidden=true;document.body.style.overflow=''}
+$('#zIn').addEventListener('click',()=>{zz=Math.min(ZS.length,zz+1);zr()});
+$('#zOut').addEventListener('click',()=>{zz=Math.max(1,zz-1);zr()});
+$('#zPrev').addEventListener('click',()=>{zi=(zi-1+zl.length)%zl.length;zr()});
+$('#zNext').addEventListener('click',()=>{zi=(zi+1)%zl.length;zr()});
+$('#zX').addEventListener('click',closeZoom);
+$('#zi').addEventListener('dblclick',()=>{zz=zz>1?1:3;zr()});
+
+/* ---------- keyboard ---------- */
+document.addEventListener('keydown',e=>{
+  if(!$('#zm').hidden){if(e.key==='Escape')closeZoom();else if(e.key==='ArrowRight')$('#zNext').click();else if(e.key==='ArrowLeft')$('#zPrev').click();return}
+  const ov=[...document.querySelectorAll('.ov')].find(o=>!o.hidden);
+  if(ov){if(e.key==='Escape')closeOv(ov);return}
+  if(e.target.closest('input,textarea')||e.metaKey||e.ctrlKey||e.altKey||!ses||!Q.length)return;
+  if(ses.i>=ses.ids.length)return;
+  const q=QI[ses.ids[ses.i]],done=!!ses.res[q.id];
+  const k=e.key.toLowerCase();
+  if(!done&&L.slice(0,q.o.length).includes(k)&&k.length===1){toggle(k);e.preventDefault()}
+  else if(e.key==='Enter'&&!e.target.closest('button')){done?go(1):submit()}
+  else if(e.key==='ArrowRight'&&!e.target.closest('.trk')){go(1)}
+  else if(e.key==='ArrowLeft'&&!e.target.closest('.trk')){go(-1)}
+});
+
+/* ---------- load ---------- */
+fetch('q.json').then(r=>r.json()).then(d=>{
+  Q=d;QI=Object.fromEntries(Q.map(q=>[q.id,q]));
+  refreshTop();renderQ();
+}).catch(()=>{box.innerHTML='<p class="lab">問題データを読み込めませんでした。ページを再読み込みしてください。</p>'});
+initDb();
+}
+</script>
+</body>
+</html>
