@@ -163,6 +163,7 @@ table.tb{border-collapse:collapse;font-size:15px;margin:6px 0}
   <h3>区分</h3><div class="chips" id="cS"></div>
   <h3>出題する問題</h3><div class="chips" id="cM"></div>
   <h3>順番</h3><div class="chips" id="cO"></div>
+  <h3>選択肢の順番</h3><div class="chips" id="cH"></div>
   <button class="btn fill go" id="bGo" type="button">はじめる</button>
 </div></div>
 
@@ -186,7 +187,7 @@ const KAIS=[115,116,117,118,119],SECS=['A','B','C','D'],L='abcdefg';
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let Q=[],QI={};
 let recs=LS.get('pdq-recs-v1',{});
-let cfg=Object.assign({k:KAIS.slice(),s:SECS.slice(),m:'all',o:'seq'},LS.get('pdq-cfg-v1',{}));
+let cfg=Object.assign({k:KAIS.slice(),s:SECS.slice(),m:'all',o:'seq',sh:'off'},LS.get('pdq-cfg-v1',{}));
 let ses=LS.get('pdq-ses-v1',null);
 let store=null;
 const saveRecs=()=>LS.set('pdq-recs-v1',recs), saveSes=()=>LS.set('pdq-ses-v1',ses), saveCfg=()=>LS.set('pdq-cfg-v1',cfg);
@@ -264,7 +265,7 @@ function label(c){
 }
 function start(ids,lab,ord){
   const list=ids.slice();if((ord||cfg.o)==='rnd')shuffle(list);
-  ses={ids:list,i:0,sel:{},res:{},label:lab||label(cfg)};saveSes();renderQ();
+  ses={ids:list,i:0,sel:{},res:{},perm:{},label:lab||label(cfg)};saveSes();renderQ();
   window.scrollTo({top:0});
 }
 
@@ -288,14 +289,23 @@ function galHTML(q){
   return `<div class="gal"><div class="trk" id="trk">${q.f.map((f,i)=>`<figure><img src="${f[0]}" width="${f[1]}" height="${f[2]}" loading="${i?'lazy':'eager'}" alt="別冊 写真・図 ${i+1}/${n}" data-zoom="${i}"></figure>`).join('')}</div>
   <div class="gnav">${n>1?`<button type="button" data-g="-1" aria-label="前の写真">‹</button>`:''}<span class="gc" id="gc">別冊 ${n>1?`1 / ${n}`:''}・タップで拡大</span>${n>1?`<button type="button" data-g="1" aria-label="次の写真">›</button>`:''}</div></div>`;
 }
+function permOf(q){
+  const n=q.o.length,id=[...Array(n).keys()];
+  if(cfg.sh!=='on'||q.num!=null)return id;
+  ses.perm=ses.perm||{};
+  const p=ses.perm[q.id];
+  if(Array.isArray(p)&&p.length===n)return p;
+  ses.perm[q.id]=shuffle(id);saveSes();return ses.perm[q.id];
+}
+const dispK=(q,k)=>L[permOf(q).indexOf(L.indexOf(k))];
 function optsHTML(q,sel,done){
   const combo=q.o.some(o=>o.includes('｜'));
   let lw='';
   if(combo){const mx=Math.max(...q.o.map(o=>plain(o.split('｜')[0]).length),q.h?plain(q.h.split('｜')[0]).length:0);lw=`--lw:${Math.min(mx*1.05+.6,12).toFixed(1)}em`}
   const A=new Set(q.a);
   const head=combo&&q.h?`<div class="oh" style="${lw}"><span></span><span>${fmt(q.h.split('｜')[0])}</span><span>${fmt(q.h.split('｜')[1]||'')}</span></div>`:'';
-  return `<div class="opts" id="opts">${head}${q.o.map((o,i)=>{
-    const k=L[i],on=sel.includes(k);
+  return `<div class="opts" id="opts">${head}${permOf(q).map((i,pos)=>{
+    const o=q.o[i],k=L[i],on=sel.includes(k);
     let cls='',mk='';
     if(done&&!q.x){
       if(A.has(k)&&on){cls='ok';mk='正答'}
@@ -304,7 +314,7 @@ function optsHTML(q,sel,done){
     }
     const parts=o.split('｜');
     const body=combo?`<span>${fmt(parts[0])}${parts[1]!=null?'<span class="sep">　―　</span>':''}</span><span class="rt">${fmt(parts[1]||'')}</span>`:`<span>${fmt(o)}</span>`;
-    return `<button type="button" class="op ${combo?'':'one'} ${cls}" style="${lw}" data-k="${k}" aria-pressed="${on}" ${done?'disabled':''}><span class="k">${k}</span>${body}${mk?`<span class="mk">${mk}</span>`:''}</button>`;
+    return `<button type="button" class="op ${combo?'':'one'} ${cls}" style="${lw}" data-k="${k}" aria-pressed="${on}" ${done?'disabled':''}><span class="k">${L[pos]}</span>${body}${mk?`<span class="mk">${mk}</span>`:''}</button>`;
   }).join('')}</div>`;
 }
 function judge(q,sel){
@@ -314,9 +324,10 @@ function judge(q,sel){
   return sel.length===A.size&&sel.every(x=>A.has(x));
 }
 function verdictHTML(q,res){
-  const ansTxt=q.num!=null?q.a[0]:q.any?q.a.join(' または '):q.a.join('・');
+  const da=q.num!=null?q.a:q.a.map(k=>dispK(q,k)).sort();
+  const ansTxt=q.num!=null?q.a[0]:q.any?da.join(' または '):da.join('・');
   if(q.x)return `<div class="vd x"><b>採点除外</b><small>この問題は厚生労働省の採点対象から除外されており、公式の正答はありません。正答率には含めません。</small></div>`;
-  const note=q.any?'<small>公式には a・e のどちらを選んでも正解扱いです。</small>':'';
+  const note=q.any?`<small>公式には ${esc(da.join('・'))} のどちらを選んでも正解扱いです。</small>`:'';
   return `<div class="vd ${res}"><b>${res==='c'?'正解':'不正解'}</b><span>正答　${esc(ansTxt)}</span>${note}</div>`;
 }
 function renderQ(){
@@ -377,7 +388,7 @@ box.addEventListener('click',e=>{
   else if(a==='next'||a==='skip')go(1);
   else if(a==='prev')go(-1);
   else if(a==='again'){const wr=ses.ids.filter(id=>ses.res[id]==='w');start(wr,'間違えた問題の解き直し')}
-  else if(a==='restart'){const ids=ses.ids.slice(),lab=ses.label;ses={ids,i:0,sel:{},res:{},label:lab};if(cfg.o==='rnd')shuffle(ses.ids);saveSes();renderQ();window.scrollTo({top:0})}
+  else if(a==='restart'){const ids=ses.ids.slice(),lab=ses.label;ses={ids,i:0,sel:{},res:{},perm:{},label:lab};if(cfg.o==='rnd')shuffle(ses.ids);saveSes();renderQ();window.scrollTo({top:0})}
   else if(a==='set')openSet();
 });
 box.addEventListener('keydown',e=>{if(e.target.id==='numIn'&&e.key==='Enter'){e.preventDefault();submit()}});
@@ -391,6 +402,7 @@ function renderSet(){
   $('#cK').innerHTML=KAIS.map(k=>`<button type="button" class="chip" data-sk="${k}" aria-pressed="${cfg.k.includes(k)}">${k}回 <small>${Q.filter(q=>q.k===k).length}</small></button>`).join('');
   $('#cS').innerHTML=SECS.map(s=>`<button type="button" class="chip" data-ss="${s}" aria-pressed="${cfg.s.includes(s)}">${s}問題</button>`).join('');
   $('#cM').innerHTML=[['all','すべて'],['new','未解答のみ'],['rev','間違えた問題']].map(([m,t])=>`<button type="button" class="chip" data-sm="${m}" aria-pressed="${cfg.m===m}">${t} <small>${cnt(Object.assign({},cfg,{m}))}</small></button>`).join('');
+  $('#cH').innerHTML=[['off','そのまま'],['on','ランダムに並べ替え']].map(([o,t])=>`<button type="button" class="chip" data-sh="${o}" aria-pressed="${cfg.sh===o}">${t}</button>`).join('');
   $('#cO').innerHTML=[['seq','番号順'],['rnd','ランダム']].map(([o,t])=>`<button type="button" class="chip" data-so="${o}" aria-pressed="${cfg.o===o}">${t}</button>`).join('');
   const n=cnt(cfg);const b=$('#bGo');b.disabled=!n;b.textContent=n?`${n}問をはじめる`:'該当する問題がありません';
 }
@@ -399,7 +411,7 @@ $('#bSet').addEventListener('click',openSet);
 $('#ovSet').addEventListener('click',e=>{
   const t=e.target.closest('.chip');if(!t)return;const d=t.dataset;
   const tg=(arr,v)=>{const i=arr.indexOf(v);if(i<0)arr.push(v);else if(arr.length>1)arr.splice(i,1);arr.sort()};
-  if(d.sk)tg(cfg.k,+d.sk);if(d.ss)tg(cfg.s,d.ss);if(d.sm)cfg.m=d.sm;if(d.so)cfg.o=d.so;
+  if(d.sk)tg(cfg.k,+d.sk);if(d.ss)tg(cfg.s,d.ss);if(d.sm)cfg.m=d.sm;if(d.so)cfg.o=d.so;if(d.sh){cfg.sh=d.sh;if(ses){ses.perm={};saveSes();renderQ()}}
   saveCfg();renderSet();
 });
 $('#bGo').addEventListener('click',()=>{const ids=pool(cfg).map(q=>q.id);if(!ids.length)return;closeOv($('#ovSet'));start(ids)});
@@ -453,7 +465,7 @@ document.addEventListener('keydown',e=>{
   if(ses.i>=ses.ids.length)return;
   const q=QI[ses.ids[ses.i]],done=!!ses.res[q.id];
   const k=e.key.toLowerCase();
-  if(!done&&L.slice(0,q.o.length).includes(k)&&k.length===1){toggle(k);e.preventDefault()}
+  if(!done&&L.slice(0,q.o.length).includes(k)&&k.length===1){toggle(L[permOf(q)[L.indexOf(k)]]);e.preventDefault()}
   else if(e.key==='Enter'&&!e.target.closest('button')){done?go(1):submit()}
   else if(e.key==='ArrowRight'&&!e.target.closest('.trk')){go(1)}
   else if(e.key==='ArrowLeft'&&!e.target.closest('.trk')){go(-1)}
